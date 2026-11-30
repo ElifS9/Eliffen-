@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Hücre Savunucusu: Bağışıklık Savaşı</title>
+<style>
+:root {
+--bg-dark: #07131f;
+--bg-panel: rgba(12, 28, 46, 0.9);
+--accent: #38bdf8;
+--accent-2: #a855f7;
+--good: #22c55e;
+--warn: #facc15;
+--danger: #ef4444;
+--text: #f0f9ff;
+--muted: #94a3b8;
+}
+• { box-sizing: border-box; user-select: none; }
+body {
+margin: 0;
+background: radial-gradient(circle at top, #0f2942 0%, var(--bg-dark) 75%);
+color: var(--text);
+font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+overflow: hidden;
+}
+#gameWrap {
+position: relative;
+width: 100vw;
+height: 100vh;
+display: flex;
+align-items: center;
+justify-content: center;
+}
+canvas {
+display: block;
+background: radial-gradient(circle at center, #0e253b 0%, #06101a 100%);
+border: 2px solid rgba(56, 189, 248, 0.25);
+box-shadow: 0 0 40px rgba(0, 0, 0, 0.7);
+}
+.hud {
+position: fixed;
+top: 12px;
+left: 12px;
+right: 12px;
+display: flex;
+justify-content: space-between;
+align-items: center;
+gap: 10px;
+pointer-events: none;
+z-index: 10;
+flex-wrap: wrap;
+}
+.hud-group {
+display: flex;
+gap: 10px;
+align-items: center;
+flex-wrap: wrap;
+pointer-events: auto;
+}
+.pill {
+background: var(--bg-panel);
+border: 1px solid rgba(148, 163, 184, 0.25);
+padding: 8px 14px;
+border-radius: 999px;
+font-size: 14px;
+font-weight: 600;
+backdrop-filter: blur(8px);
+display: flex;
+align-items: center;
+gap: 6px;
+}
+.btn {
+background: linear-gradient(135deg, #0284c7, #2563eb);
+color: #fff;
+border: none;
+padding: 9px 16px;
+border-radius: 10px;
+font-weight: 700;
+cursor: pointer;
+font-size: 14px;
+transition: transform 0.12s ease, filter 0.12s ease;
+}
+.btn:hover { filter: brightness(1.1); transform: translateY(-1px); }
+.btn.purple { background: linear-gradient(135deg, #7e22ce, #4f46e5); }
+.btn.green { background: linear-gradient(135deg, #16a34a, #0d9488); }
+
+.overlay {
+position: fixed;
+inset: 0;
+background: rgba(4, 12, 22, 0.86);
+backdrop-filter: blur(8px);
+display: flex;
+align-items: center;
+justify-content: center;
+z-index: 20;
+padding: 16px;
+}
+.hidden { display: none !important; }
+
+.card {
+width: min(920px, 96vw);
+max-height: 92vh;
+overflow-y: auto;
+background: #0b1d30;
+border: 1px solid rgba(56, 189, 248, 0.35);
+border-radius: 20px;
+padding: 24px;
+box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
+}
+.custom-grid {
+display: grid;
+grid-template-columns: 1.3fr 0.7fr;
+gap: 20px;
+align-items: center;
+}
+@media (max-width: 760px) {
+.custom-grid { grid-template-columns: 1fr; }
+}
+.field { margin-bottom: 14px; }
+.field label {
+display: block;
+font-size: 13px;
+color: var(--muted);
+margin-bottom: 6px;
+font-weight: 600;
+}
+input[type="text"] {
+width: 100%;
+padding: 10px 12px;
+border-radius: 10px;
+border: 1px solid rgba(148, 163, 184, 0.35);
+background: #07131f;
+color: var(--text);
+font-size: 15px;
+}
+.chip-row {
+display: flex;
+flex-wrap: wrap;
+gap: 8px;
+}
+.chip {
+padding: 7px 12px;
+border-radius: 10px;
+background: #07131f;
+border: 1px solid rgba(148, 163, 184, 0.3);
+color: var(--text);
+cursor: pointer;
+font-size: 13px;
+font-weight: 600;
+}
+.chip.active {
+border-color: var(--accent);
+background: rgba(56, 189, 248, 0.2);
+color: #fff;
+}
+.preview-box {
+background: radial-gradient(circle, #13314f 0%, #07131f 80%);
+border: 1px solid rgba(56, 189, 248, 0.3);
+border-radius: 16px;
+padding: 16px;
+display: flex;
+flex-direction: column;
+align-items: center;
+gap: 8px;
+}
+.quiz-options {
+display: grid;
+grid-template-columns: 1fr 1fr;
+gap: 10px;
+margin-top: 14px;
+}
+@media (max-width: 600px) {
+.quiz-options { grid-template-columns: 1fr; }
+}
+.opt-btn {
+text-align: left;
+padding: 12px 14px;
+border-radius: 12px;
+background: #07131f;
+border: 1px solid rgba(148, 163, 184, 0.35);
+color: var(--text);
+cursor: pointer;
+font-size: 14px;
+font-weight: 600;
+}
+.opt-btn:hover { border-color: var(--accent); background: rgba(56, 189, 248, 0.14); }
+.shop-list {
+display: grid;
+grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+gap: 12px;
+margin-top: 12px;
+}
+.shop-item {
+background: #07131f;
+border: 1px solid rgba(148, 163, 184, 0.28);
+border-radius: 14px;
+padding: 14px;
+display: flex;
+flex-direction: column;
+justify-content: space-between;
+gap: 10px;
+}
+.controls-hint {
+position: fixed;
+bottom: 10px;
+left: 50%;
+transform: translateX(-50%);
+background: var(--bg-panel);
+border: 1px solid rgba(148, 163, 184, 0.22);
+padding: 6px 14px;
+border-radius: 999px;
+font-size: 12px;
+color: var(--muted);
+z-index: 9;
+white-space: nowrap;
+}
+</style>
+</head>
+<body>
+<div id="gameWrap">
+<canvas id="gameCanvas" width="1100" height="680"></canvas>
+</div>
+
+<div class="hud">
+<div class="hud-group">
+<div class="pill">🧬 <span id="hudName">Savunucu</span></div>
+<div class="pill">❤️ Can: <span id="hudHp">100</span></div>
+<div class="pill">⚡ ATP: <span id="hudAtp">30</span></div>
+<div class="pill">🌊 Dalga: <span id="hudWave">1</span></div>
+<div class="pill">🏆 Skor: <span id="hudScore">0</span></div>
+</div>
+<div class="hud-group">
+<button class="btn purple" id="openShopBtn">🔬 Evrimleştir</button>
+<button class="btn green" id="openQuizBtn">🧪 Bilim Sorusu</button>
+</div>
+</div>
+
+<div class="controls-hint">
+<b>WASD / Yön Tuşları:</b> Hareket • <b>Sol Tık / Boşluk:</b> Antikor • <b>Q / Sağ Tık:</b> Fagositoz Şoku • <b>18 sn'de bir & Dalga Sonu:</b> Fen Sorusu!
+</div>
+
+<!-- Avatar Özelleştirme Ekranı -->
+<div class="overlay" id="startOverlay">
+<div class="card">
+<h2 style="margin:0 0 6px 0;">🦠 Hücre Savunucusu: Bağışıklık Savaşı</h2>
+<p style="margin:0 0 18px 0;color:var(--muted);font-size:14px;">
+Akyuvar avatarını özelleştir, patojenleri durdur ve sık gelen Fen Bilimleri sorularıyla süper güçler kazan!
+</p>
+<div class="custom-grid">
+<div>
+<div class="field">
+<label for="cellNameInput">Akyuvar Adı</label>
+<input type="text" id="cellNameInput" maxlength="18" value="Buz Akyuvarı" />
+</div>
+<div class="field">
+<label>Sitoplazma Rengi</label>
+<div class="chip-row" id="colorChips">
+<button type="button" class="chip active" data-val="#38bdf8">Buz Mavisi</button>
+<button type="button" class="chip" data-val="#c084fc">Neon Mor</button>
+<button type="button" class="chip" data-val="#34d399">Zümrüt</button>
+<button type="button" class="chip" data-val="#fbbf24">Altın</button>
+</div>
+</div>
+<div class="field">
+<label>Çekirdek Yapısı</label>
+<div class="chip-row" id="nucleusChips">
+<button type="button" class="chip active" data-val="lobes">Çok Loblu</button>
+<button type="button" class="chip" data-val="star">Yıldız</button>
+<button type="button" class="chip" data-val="ring">Halka</button>
+</div>
+</div>
+<div class="field">
+<label>Bilimsel Aksesuar</label>
+<div class="chip-row" id="gearChips">
+<button type="button" class="chip active" data-val="visor">Lazer Vizör</button>
+<button type="button" class="chip" data-val="crown">ATP Tacı</button>
+<button type="button" class="chip" data-val="none">Sade</button>
+</div>
+</div>
+<button class="btn green" id="startGameBtn" style="width:100%;padding:12px;font-size:16px;margin-top:8px;">
+Savaşa Başla ▶
+</button>
+</div>
+<div class="preview-box">
+<canvas id="previewCanvas" width="220" height="220"></canvas>
+<div id="previewTitle" style="font-weight:700;font-size:16px;">Buz Akyuvarı</div>
+<div style="font-size:12px;color:var(--muted);">Canlı Hücre Önizlemesi</div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- Fen Bilimleri Soru Penceresi -->
+<div class="overlay hidden" id="quizOverlay">
+<div class="card" style="max-width:640px;">
+<div style="display:flex;justify-content:space-between;align-items:center;">
+<span class="pill" style="border-color:var(--accent-2);">🧪 7. Sınıf Fen Bilimleri Bonusu</span>
+<span id="quizRewardTag" style="font-size:13px;color:var(--warn);font-weight:700;">Doğru Cevap: +50 ATP & Kalkan</span>
+</div>
+<h3 id="quizQuestion" style="margin:14px 0 6px 0;line-height:1.45;">Soru yükleniyor...</h3>
+<div class="quiz-options" id="quizOptions"></div>
+<div id="quizFeedback" style="margin-top:12px;font-weight:700;min-height:22px;"></div>
+</div>
+</div>
+
+<!-- Evrim / Geliştirme Penceresi -->
+<div class="overlay hidden" id="shopOverlay">
+<div class="card" style="max-width:720px;">
+<div style="display:flex;justify-content:space-between;align-items:center;">
+<h3 style="margin:0;">🧬 Organel & Bağışıklık Geliştirmeleri</h3>
+<button class="btn" id="closeShopBtn">Oyuna Dön</button>
+</div>
+<p style="color:var(--muted);font-size:13px;margin:6
